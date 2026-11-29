@@ -1,0 +1,7 @@
+SAE 1006 y SAE 1010 para el ciclo de 25 a 899 °C
+
+Conductividad del acero macizo, W/(m·K). Se interpolan cuatro valores de la ec. 23 y tabla I de Miettinen y Louhenkilpi (1994). Se conservan las composiciones supuestas del proyecto (% en masa de C y Mn): 0.06 y 0.35 para 1006, 0.10 y 0.45 para 1010. Se omiten otros solutos y el punto de transformación específico del enfriamiento. https://doi.org/10.1007/BF02662773
+
+Calor específico aparente, J/(kg·K). Se interpola la tabla 1 de Baumer y Adonyi (2009): SAE 1010 de 323 a 1023 K y SAE 1008 de 1073 a 1123 K. Para SAE 1006 se usa la misma curva por semejanza. Se mantienen los extremos hasta 25 y 899 °C. La curva conserva un máximo tabulado de 1100 cerca de 750 °C y aproxima calentamiento y enfriamiento sin histéresis. https://www.researchgate.net/publication/264397744_Transient_High-Frequency_Welding_Simulations_of_Dual-Phase_Steels
+
+La primera modelación aplicaba a ambos grados el pico genérico de EN 1993-1-2:2005, §3.4.1.2 (5000 J/(kg·K) a 735 °C). Esto acentuaba el hombro de calentamiento. En el caso histórico SAE 1010, cambiar solo el calor específico redujo de 47 a 18 minutos el paso del punto frío de 730 a 740 °C. La precisión para una colada concreta queda pendiente de contraste experimental.

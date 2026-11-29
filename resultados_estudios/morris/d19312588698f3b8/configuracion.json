@@ -1,0 +1,92 @@
+{
+  "caso": {
+    "decision": {
+      "acero": "SAE 1010",
+      "enfriamiento_h": 6.0,
+      "gas_C": [
+        25,
+        635,
+        635,
+        25
+      ],
+      "horno_C": [
+        25,
+        899,
+        899,
+        25
+      ],
+      "meseta_h": 16.0,
+      "n_rollos": 3,
+      "rampa_h": 4.0
+    },
+    "fisicas": {
+      "T_inicial": 25.0,
+      "altura": 1.32,
+      "altura_campana": 5.25,
+      "diametro_campana": 2.451,
+      "e_placa": 0.02,
+      "emisividad": 0.875,
+      "espacio_gas": 3.26e-06,
+      "grosor_lamina": 0.00349,
+      "h_conv": 4.0,
+      "k_gas": 0.05,
+      "k_placa": 0.2,
+      "r_in": 0.254,
+      "r_out": 0.9145,
+      "rho": 7850.0
+    },
+    "numericos": {
+      "N_r": 20,
+      "N_z": 31,
+      "atol": 1e-06,
+      "paso_maximo": 300.0,
+      "paso_temporal": 60.0,
+      "rtol": 1e-06
+    }
+  },
+  "codigo": {
+    "analisis": "4b3f72aada3fdd5bd41e5edfeaf61875c1e1fe4dbf9ebbbb1fe3365a6dc75edf",
+    "estudios": "b9745b185cc5ae9db55a1db2f97c1c2da0098d9bd078542ac50050b07f4a4716",
+    "malla": "c3aa7940c1e9a49d22b83be8b7c45ef068575fead15bf9221919d210b4ca5984",
+    "materiales": "d6543f250dba62ec6ec3fdf7475d15dd1e53521403754a798b102b49467e688b",
+    "modelo": "9519f47641354d1e7c3002578594db42192061e6d957fe55837870f99abd6c55",
+    "perfiles": "1e86ef9b390f9eaffe3f067a713873d7f0b9fc5f2983e595ba23b89cb396f6f1"
+  },
+  "metodo": "morris",
+  "niveles": 4,
+  "parametros": [
+    {
+      "base": 3.26e-06,
+      "fuente": "Sweatman et al., ec. 2, a 1000 K",
+      "maximo": 4.89e-06,
+      "minimo": 1.63e-06,
+      "nombre": "espacio_gas",
+      "unidad": "m"
+    },
+    {
+      "base": 4.0,
+      "fuente": "McGuinness et al., sección 3, caras curvas",
+      "maximo": 5.0,
+      "minimo": 3.0,
+      "nombre": "h_conv",
+      "unidad": "W/(m²·K)"
+    },
+    {
+      "base": 0.875,
+      "fuente": "Wade, NACA TN 4206, fig. 14, escenario preoxidado",
+      "maximo": 0.95,
+      "minimo": 0.8,
+      "nombre": "emisividad",
+      "unidad": "1"
+    }
+  ],
+  "semilla": 42,
+  "trayectorias": 8,
+  "umbral": 700.0,
+  "versiones": {
+    "SALib": "1.6.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1"
+  }
+}
