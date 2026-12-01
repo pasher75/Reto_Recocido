@@ -1,0 +1,226 @@
+[
+  {
+    "medicion": "Interior y superficie",
+    "sigma_hueco_um": 0.048893044211215875,
+    "recetas_ambiguas": 1,
+    "amplitud_media_pct": 2.8706002558926875,
+    "recetas": [
+      {
+        "meseta_h": 6,
+        "descenso_h": 3,
+        "bajo": 20.72352288506366,
+        "alto": 23.640508278338157
+      },
+      {
+        "meseta_h": 6,
+        "descenso_h": 6,
+        "bajo": 24.777968996026626,
+        "alto": 27.66823817144651
+      },
+      {
+        "meseta_h": 8,
+        "descenso_h": 3,
+        "bajo": 27.315821531232054,
+        "alto": 30.210937927890445
+      },
+      {
+        "meseta_h": 8,
+        "descenso_h": 6,
+        "bajo": 30.150274482879524,
+        "alto": 33.02788160327242
+      },
+      {
+        "meseta_h": 10,
+        "descenso_h": 3,
+        "bajo": 31.68784145117317,
+        "alto": 34.55658051608275
+      },
+      {
+        "meseta_h": 10,
+        "descenso_h": 6,
+        "bajo": 33.07004761813547,
+        "alto": 35.91857743897623
+      },
+      {
+        "meseta_h": 12,
+        "descenso_h": 3,
+        "bajo": 33.677262519123325,
+        "alto": 36.52614059275632
+      },
+      {
+        "meseta_h": 12,
+        "descenso_h": 6,
+        "bajo": 33.824387184453315,
+        "alto": 36.643064186465814
+      }
+    ]
+  },
+  {
+    "medicion": "Termopar superficial",
+    "sigma_hueco_um": 0.11880369780194405,
+    "recetas_ambiguas": 1,
+    "amplitud_media_pct": 2.9814753988493052,
+    "recetas": [
+      {
+        "meseta_h": 6,
+        "descenso_h": 3,
+        "bajo": 20.62923439733133,
+        "alto": 23.72435370413205
+      },
+      {
+        "meseta_h": 6,
+        "descenso_h": 6,
+        "bajo": 24.68858579133766,
+        "alto": 27.75784351388069
+      },
+      {
+        "meseta_h": 8,
+        "descenso_h": 3,
+        "bajo": 27.22990109786911,
+        "alto": 30.279318502426428
+      },
+      {
+        "meseta_h": 8,
+        "descenso_h": 6,
+        "bajo": 30.08030088310227,
+        "alto": 33.096166891071405
+      },
+      {
+        "meseta_h": 10,
+        "descenso_h": 3,
+        "bajo": 31.63085881700043,
+        "alto": 34.6167408707409
+      },
+      {
+        "meseta_h": 10,
+        "descenso_h": 6,
+        "bajo": 33.035193623927114,
+        "alto": 35.95245762348231
+      },
+      {
+        "meseta_h": 12,
+        "descenso_h": 3,
+        "bajo": 33.66593621364115,
+        "alto": 36.548167979108634
+      },
+      {
+        "meseta_h": 12,
+        "descenso_h": 6,
+        "bajo": 33.824387248791446,
+        "alto": 36.66115217895254
+      }
+    ]
+  },
+  {
+    "medicion": "Termopar interior",
+    "sigma_hueco_um": 0.18664998480316541,
+    "recetas_ambiguas": 1,
+    "amplitud_media_pct": 3.0932971224329817,
+    "recetas": [
+      {
+        "meseta_h": 6,
+        "descenso_h": 3,
+        "bajo": 20.537681665647185,
+        "alto": 23.81640000476502
+      },
+      {
+        "meseta_h": 6,
+        "descenso_h": 6,
+        "bajo": 24.601699219166232,
+        "alto": 27.844877398350018
+      },
+      {
+        "meseta_h": 8,
+        "descenso_h": 3,
+        "bajo": 27.145185781697784,
+        "alto": 30.362809813553074
+      },
+      {
+        "meseta_h": 8,
+        "descenso_h": 6,
+        "bajo": 30.016340013427484,
+        "alto": 33.162105749074094
+      },
+      {
+        "meseta_h": 10,
+        "descenso_h": 3,
+        "bajo": 31.574697241370107,
+        "alto": 34.678318163067736
+      },
+      {
+        "meseta_h": 10,
+        "descenso_h": 6,
+        "bajo": 33.00068280285799,
+        "alto": 35.99643924521718
+      },
+      {
+        "meseta_h": 12,
+        "descenso_h": 3,
+        "bajo": 33.643147356540226,
+        "alto": 36.56809584435492
+      },
+      {
+        "meseta_h": 12,
+        "descenso_h": 6,
+        "bajo": 33.824387248791446,
+        "alto": 36.66115209058026
+      }
+    ]
+  },
+  {
+    "medicion": "Sólo pared y gas",
+    "sigma_hueco_um": 0.82,
+    "recetas_ambiguas": 1,
+    "amplitud_media_pct": 4.06251271012254,
+    "recetas": [
+      {
+        "meseta_h": 6,
+        "descenso_h": 3,
+        "bajo": 19.728562190047935,
+        "alto": 24.654005100377038
+      },
+      {
+        "meseta_h": 6,
+        "descenso_h": 6,
+        "bajo": 23.82685505654456,
+        "alto": 28.626496520268823
+      },
+      {
+        "meseta_h": 8,
+        "descenso_h": 3,
+        "bajo": 26.364107630564142,
+        "alto": 31.115345756579913
+      },
+      {
+        "meseta_h": 8,
+        "descenso_h": 6,
+        "bajo": 29.38274806698414,
+        "alto": 33.726056724416914
+      },
+      {
+        "meseta_h": 10,
+        "descenso_h": 3,
+        "bajo": 31.051059189649592,
+        "alto": 35.12879107987258
+      },
+      {
+        "meseta_h": 10,
+        "descenso_h": 6,
+        "bajo": 32.67722082978641,
+        "alto": 36.238089329718434
+      },
+      {
+        "meseta_h": 12,
+        "descenso_h": 3,
+        "bajo": 33.41964781216245,
+        "alto": 36.62473496401737
+      },
+      {
+        "meseta_h": 12,
+        "descenso_h": 6,
+        "bajo": 33.80628114382586,
+        "alto": 36.64306412529434
+      }
+    ]
+  }
+]

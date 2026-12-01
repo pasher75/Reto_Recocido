@@ -8,7 +8,7 @@ from time import perf_counter
 import numpy as np
 
 from modelo import simular
-from perfiles import perfil_por_tramos
+from perfiles import perfil_por_fases
 
 
 def caso_base():
@@ -30,11 +30,7 @@ def evaluar_ciclo(caso, objetivo=700.0, contar_enfriamiento=True, serie=False, c
     fisicas, decision = caso["fisicas"], caso["decision"]
     fin_meseta = decision["rampa_h"] + decision["meseta_h"]
     fin = fin_meseta + decision["enfriamiento_h"]
-    tiempos = [0, decision["rampa_h"], fin_meseta, fin]
     horno, gas = decision["horno_C"], decision["gas_C"]
-    if decision["meseta_h"] == 0:
-        tiempos = [0, fin_meseta, fin]
-        horno, gas = [horno[i] for i in (0, 1, 3)], [gas[i] for i in (0, 1, 3)]
     if carpeta is not None:
         archivos = ["estudios", "modelo", "malla", "materiales", "analisis", "perfiles"]
         firma = {nombre: hashlib.sha256(Path(__file__).with_name(nombre + ".py").read_bytes()).hexdigest()
@@ -50,7 +46,8 @@ def evaluar_ciclo(caso, objetivo=700.0, contar_enfriamiento=True, serie=False, c
     parametros = {**fisicas, **caso["numericos"], "k_gas": lambda T: fisicas["k_gas"],
                   "acero": decision["acero"], "n_rollos": decision["n_rollos"],
                   "t_total_h": fin, "objetivos": [objetivo]}
-    res = simular(parametros, perfil_por_tramos(tiempos, horno), perfil_por_tramos(tiempos, gas))
+    fases = (decision["rampa_h"], decision["meseta_h"], decision["enfriamiento_h"])
+    res = simular(parametros, perfil_por_fases(*fases, horno), perfil_por_fases(*fases, gas))
     campo = res["T"]
     fronteras = [fisicas["T_inicial"], *horno, *gas]
     if (not np.isfinite(campo).all() or campo.min() < min(fronteras) - 0.1

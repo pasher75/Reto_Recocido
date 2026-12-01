@@ -1,0 +1,39 @@
+{
+  "convergencia": [
+    {
+      "malla": [
+        8,
+        9
+      ],
+      "paso_s": 300,
+      "llegada_h": 8.653042639468188,
+      "error_balance_relativo": 5.159718417682864e-05
+    },
+    {
+      "malla": [
+        20,
+        31
+      ],
+      "paso_s": 60,
+      "llegada_h": 9.095802413719333,
+      "error_balance_relativo": 3.882372608117246e-06
+    },
+    {
+      "malla": [
+        25,
+        39
+      ],
+      "paso_s": 30,
+      "llegada_h": 9.160742555092217,
+      "error_balance_relativo": 9.330401476636037e-07
+    }
+  ],
+  "primer_minuto": 370,
+  "slsqp_h": 6.160742555092218,
+  "permanencia_min": {
+    "366": 56.355446694466984,
+    "369": 59.35544669446703,
+    "370": 60.355446694467076
+  },
+  "margen_original_s": 16
+}

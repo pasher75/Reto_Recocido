@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recetas de recocido | SAE 1010</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 2rem auto; padding: 0 1.2rem; max-width: 62rem; font: 1rem/1.5 "Segoe UI", sans-serif; color: #202826; background: white }
+h1 { font-size: 2rem; margin-bottom: .4rem }
+h2 { font-size: 1.35rem; margin: 1.7rem 0 .6rem }
+p { margin: .6rem 0 }
+input, select, button { font: inherit; padding: .45rem; max-width: 100% }
+input { width: 8rem }
+button { margin: .9rem 0; background: #184638; color: white; padding: .55rem 1rem; border: 0; border-radius: .2rem; cursor: pointer }
+:focus-visible { outline: 3px solid #286bb0; outline-offset: 2px }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 }
+td, th { text-align: left; border-bottom: 1px solid #d5dcd8; padding: .45rem .3rem }
+canvas { width: 100%; height: 300px }
+.evidencia { color: #654315 }
+[role=status] { font-weight: 600 }
+@media(max-width: 530px) { body { margin: 1rem auto } input { width: 5.3rem } td, th { padding: .3rem .1rem } }
+</style>
+</head>
+<body>
+<main>
+<h1>Receta de recocido</h1>
+<form id="busqueda">
+<label for="grado">Grado de acero</label> <select id="grado"><option>SAE 1010</option></select>
+<p id="carga"></p>
+<table><thead><tr><th>Propiedad final</th><th>Mínimo</th><th>Máximo</th></tr></thead><tbody id="entradas"></tbody></table>
+<button>Buscar receta</button>
+</form>
+<p id="mensaje" role="status" aria-live="polite"></p>
+<section id="resultado" hidden>
+<h2>Programa del horno</h2>
+<p id="duracion"></p><table><thead><tr><th>Fase</th><th>Tiempo (h)</th><th>Consigna o criterio</th></tr></thead><tbody id="fases"></tbody></table>
+<h2>Perfil térmico</h2><p class="evidencia" id="fuenteGrafica"></p>
+<canvas id="curvas" role="img" aria-label="Consignas y temperaturas del acero a lo largo del ciclo"></canvas>
+<p id="leyenda"></p>
+<h2>Propiedades al liberar la carga</h2><p class="evidencia" id="fuentePropiedades"></p>
+<table><thead><tr><th>Propiedad</th><th>Solicitado</th><th>Predicción</th></tr></thead><tbody id="predicciones"></tbody></table>
+<p id="limitante"></p>
+</section>
+<noscript>Active JavaScript para consultar la biblioteca local de recetas.</noscript>
+</main>
+<script src="biblioteca.js"></script><script src="consulta.js"></script>
+</body></html>
+
