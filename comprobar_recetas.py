@@ -35,7 +35,8 @@ def comprobar(b):
     casos = {"alcanzable": {("elongacion", 0): 15},
              "mas_estricto": {("elongacion", 0): 28},
              "incompatible": {("elongacion", 0): 30, ("cedencia", 0): 350},
-             "captura": captura, "extrapolacion": {("cedencia", 1): 246},
+             "captura": captura, "solo_cedencia": {("cedencia", 0): 172, ("cedencia", 1): 205},
+             "extrapolacion": {("cedencia", 1): np.nextafter(frontera, -np.inf)},
              "fuera": {("elongacion", 0): 95}, "techo": {("elongacion", 1): 45},
              "iguales": {("cedencia", 0): 205, ("cedencia", 1): 205},
              "frontera": {("cedencia", 1): frontera},
@@ -46,11 +47,14 @@ def comprobar(b):
     assert all(resultados[k][1] for k in ("techo", "frontera"))
     assert all(not resultados[k][1] for k in ("incompatible", "iguales", "fuera", "apenas_fuera"))
     detalle = diagnosticar(b, captura)
-    assert resultados["captura"] == ("4-899-16-6", False) and not detalle["en_dominio"]
-    faltas = [(d["propiedad"], d["lado"], round(-d["margen"], 2), d["rollo"])
+    assert detalle["propiedades_fuera"] == ["cedencia"] and not detalle["cumple"]
+    assert diagnosticar(b, casos["solo_cedencia"])["fuera_de_rango"]
+    assert not diagnosticar(b, casos["incompatible"])["fuera_de_rango"]
+    assert not diagnosticar(b, {("cedencia", 1): b["alcance_ley"][0][0]})["fuera_de_rango"]
+    faltas = [(d["propiedad"], d["lado"], d["rollo"], round(-d["margen"], 2))
               for d in detalle["limites"] if d["margen"] < 0]
-    assert faltas == [("cedencia", 1, 40.07, 3), ("traccion", 0, 5.08, 2)]
-    assert [round(d["valor"], 2) for d in detalle["limites"] if d["propiedad"] == "elongacion"] == [33.84, 37.48]
+    assert detalle["id"] == "4-899-16-6" and not detalle["en_dominio"]
+    assert faltas == [("cedencia", 1, 3, 39.25), ("traccion", 0, 2, 6.14)]
     extrapolada = diagnosticar(b, casos["extrapolacion"])
     assert not extrapolada["en_dominio"] and not extrapolada["cumple"] and extrapolada["limites"][0]["margen"] > 0
     assert b["referencia_publicada"] == json.loads(PROBETAS.read_text(encoding="utf8"))
@@ -68,7 +72,9 @@ def comprobar(b):
     assert b["base"] in recetas and len(recetas) == len(b["recetas"])
     for r in recetas.values():
         assert r["max_C"][-1] <= b["liberacion_C"] and r["liberacion_h"] >= r["h"][-1] - 1e-5
-        for valores in r["propiedades"].values():
+        for i, nombre in enumerate(PROPIEDADES):
+            valores = r["propiedades"][nombre]
+            assert b["alcance_ley"][i][0] <= valores[0]["valor"] <= valores[1]["valor"] <= b["alcance_ley"][i][1]
             assert valores[0]["valor"] <= valores[1]["valor"]
             assert all(len(v["acero"]) == len(r["h"]) for v in valores)
         assert len(r["h"]) == len(r["orden"]) == len(r["pared"]) == len(r["gas"])
@@ -76,7 +82,8 @@ def comprobar(b):
     diferencia = c["propiedades"]["elongacion"][0]["valor"] - a["propiedades"]["elongacion"][0]["valor"]
     assert abs(diferencia) > 0.1
     entradas = {k: {p + str(lado): valor for (p, lado), valor in limites.items()} for k, limites in casos.items()}
-    return {"busquedas": resultados, "entradas": entradas, "captura": detalle,
+    return {"busquedas": resultados, "entradas": entradas, "captura": detalle, "dominio": b["dominio"],
+            "fuera_de_rango": {k: diagnosticar(b, v)["fuera_de_rango"] for k, v in casos.items()},
             "efecto_descenso_alargamiento_pct": diferencia}
 
 

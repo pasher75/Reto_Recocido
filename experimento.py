@@ -3,7 +3,7 @@ import itertools
 import numpy as np
 
 from inversion import reproducir
-from recetas import (ESCALA, campo, estado_metalurgico, indice_liberacion, muestra, propiedades)
+from recetas import (ESCALA, MALLA, campo, estado_metalurgico, indice_liberacion, muestra, propiedades)
 
 
 def comparar_mediciones(calibracion, lotes, minimo_pct=25):
@@ -23,6 +23,7 @@ def comparar_mediciones(calibracion, lotes, minimo_pct=25):
                          for p in posiciones])
     interior, superficie = np.asarray(columnas).transpose(1, 2, 0)
     resultados = []
+    fracciones = {}
     for nombre, j in [("Sólo pared y gas", np.zeros((0, 3))), ("Termopar interior", interior),
                       ("Termopar superficial", superficie), ("Interior y superficie", np.vstack([interior, superficie]))]:
         cov = np.linalg.inv(np.eye(3) + j.T @ j)
@@ -34,14 +35,18 @@ def comparar_mediciones(calibracion, lotes, minimo_pct=25):
             for signo in (-1, 0, 1):
                 transporte = centro.copy()
                 transporte[0] += signo * sigma_hueco
-                res = campo(receta, transporte, malla=(10, 13))
-                fin = indice_liberacion(res, receta) + 1
-                estado = estado_metalurgico(res["T"][:fin], res["t"][:fin] / 3600)
-                fraccion = float(estado.min())
+                clave = (receta, transporte[0])
+                if clave not in fracciones:
+                    res = campo(receta, transporte, malla=MALLA)
+                    fin = indice_liberacion(res, receta) + 1
+                    estado = estado_metalurgico(res["T"][:fin], res["t"][:fin] / 3600)
+                    fracciones[clave] = float(estado.min())
+                fraccion = fracciones[clave]
                 diseno = np.array([1, fraccion])
                 media = propiedades(fraccion, coef)[2]
                 error = np.sqrt(sigma**2 + diseno @ cov_mecanica @ diseno)
-                por_escenario.append([float(media - 2 * error), float(media + 2 * error)])
+                banda = 2 * error + calibracion["margen_discretizacion"][2]
+                por_escenario.append([float(media - banda), float(media + banda)])
             predicciones.append({"meseta_h": horas_meseta, "descenso_h": descenso,
                                  "bajo": min(p[0] for p in por_escenario),
                                  "alto": max(p[1] for p in por_escenario)})

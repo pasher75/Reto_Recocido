@@ -24,18 +24,21 @@ async function verificar() {
         }
         assert.ok(await pagina.locator("input").evaluateAll(inputs => inputs.every(input => input.value === "")));
         await pagina.locator("#origen summary").click();
-        assert.match(await pagina.locator("#rangos").innerText(), /359.94 – 564.75/);
+        const formatear = n => n.toLocaleString("es-MX", {maximumFractionDigits: 2});
+        assert.ok((await pagina.locator("#rangos").innerText()).includes(referencia.dominio[1].map(formatear).join(" – ")));
         assert.equal(await pagina.locator("#publicadas tr").count(), 7);
         assert.match(await pagina.locator("#fuentePublicada").innerText(), /Alzreedy/);
         for (const [nombre, limites] of Object.entries(referencia.entradas)) {
             await consultar(limites);
             const [id, cumple] = referencia.busquedas[nombre];
             assert.equal(await pagina.locator("#resultado").getAttribute("data-receta"), id);
-            assert.match(await pagina.locator("#mensaje").innerText(), cumple ? /menor duración/ : /Ninguna receta/);
+            const estado = referencia.fuera_de_rango[nombre] ? /Objetivo fuera del alcance/ :
+                cumple ? /menor duración/ : /Ninguna receta/;
+            assert.match(await pagina.locator("#mensaje").innerText(), estado);
             assert.equal(await pagina.locator("#predicciones tr").count(), 3);
             assert.equal(await pagina.locator("#fases tr").count(), 3);
             assert.equal((await pagina.locator("#duracion").innerText()).includes("Ahorro"), cumple);
-            if (nombre === "extrapolacion" || nombre === "captura") {
+            if (nombre === "extrapolacion" || (nombre === "captura" && !referencia.captura.en_dominio)) {
                 assert.match(await pagina.locator("#fuentePropiedades").innerText(), /Extrapolación/);
                 assert.match(await pagina.locator("#mensaje").innerText(), /Comparación más cercana/);
             }
@@ -44,11 +47,11 @@ async function verificar() {
                 const filas = await pagina.locator("#faltas li").allInnerTexts();
                 assert.equal(filas.length, misses.length);
                 for (const [i, d] of misses.entries()) {
-                    assert.ok(filas[i].includes((-d.margen).toFixed(2) + " MPa en rollo " + d.rollo));
-                    assert.ok(filas[i].includes("radio " + d.r.toFixed(2) + " m y altura local " + d.z.toFixed(2) + " m"));
+                    assert.ok(filas[i].includes(formatear(-d.margen) + " MPa en rollo " + d.rollo));
+                    assert.ok(filas[i].includes("radio " + formatear(d.r) + " m y altura local " + formatear(d.z) + " m"));
                 }
-                assert.match(await pagina.locator("#predicciones tr").nth(2).innerText(), /33.84 – 37.48 · Dentro de límites/);
-                assert.match(await pagina.locator("#rangos").innerText(), /218.29 – 245.07/);
+                const elongacion = referencia.captura.limites.filter(d => d.propiedad === "elongacion");
+                assert.ok((await pagina.locator("#predicciones tr").nth(2).innerText()).includes(elongacion.map(d => formatear(d.valor)).join(" – ")));
             }
             if (nombre === "extrapolacion") assert.equal(await pagina.locator("#faltas li").count(), 0);
             if (nombre === "fuera") assert.match(await pagina.locator("#cobertura").innerText(), /intervalo solicitado de alargamiento/);

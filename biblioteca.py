@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from inversion import CARPETA
-from recetas import (BASE, CARGA, GRADO, LIBERACION_C, PROPIEDADES, campo, estado_metalurgico,
+from recetas import (BASE, CARGA, GRADO, LIBERACION_C, MALLA, PROPIEDADES, campo, estado_metalurgico,
                      fronteras, fronteras_medidas, indice_liberacion, propiedades, respuesta_horno)
 
 
@@ -32,7 +32,7 @@ def evaluar(receta, calibracion):
         respuestas = [respuesta_horno(horas, comando, 25, *calibracion["horno"][canal])
                       for canal in ("pared", "gas")]
         perfiles = fronteras_medidas(horas, *respuestas)
-    corridas = [campo(receta, p, malla=(10, 13), paso=300, perfiles=perfiles) for p in casos]
+    corridas = [campo(receta, p, malla=MALLA, paso=300, perfiles=perfiles) for p in casos]
     k = max(indice_liberacion(res, receta) for res in corridas)
     nominal = corridas[0]
     horas = nominal["t"][:k+1] / 3600
@@ -50,7 +50,7 @@ def evaluar(receta, calibracion):
         for i, nombre in enumerate(PROPIEDADES):
             cov = np.array(calibracion["cov_mecanica"][i])
             var = cov[0, 0] + 2 * cov[0, 1] * estado + cov[1, 1] * estado**2
-            banda = 2 * np.sqrt(np.maximum(var, 0) + incertidumbre[i]**2)
+            banda = 2 * np.sqrt(np.maximum(var, 0) + incertidumbre[i]**2) + calibracion["margen_discretizacion"][i]
             for lado, extremo in enumerate((pred[..., i] - banda, pred[..., i] + banda)):
                 indice = extremo.argmin() if lado == 0 else extremo.argmax()
                 pos = np.unravel_index(indice, extremo.shape)
@@ -76,6 +76,8 @@ def evaluar(receta, calibracion):
 
 
 def construir(calibracion, procesos=1):
+    if tuple(calibracion.get("mallas_discretizacion", [[]])[0]) != MALLA:
+        raise ValueError("Recalibre el modelo en la malla de trabajo con inversion.py.")
     recetas = list(itertools.product([3, 4], [820, 899], [3, 8, 16], [3, 6]))
     limites = calibracion["ambito"]["rangos_fases"]
     for nombre in ("carbono_pct", "reduccion"):
@@ -94,7 +96,14 @@ def construir(calibracion, procesos=1):
         resultados = [r for r in resultados if r["estado_en_dominio"]]
         if not any(tuple(r["fases"]) == BASE for r in resultados):
             raise ValueError("Faltan ensayos que cubran el estado local de la receta de referencia.")
+    # Envolvente de la ley puntual con incertidumbre en ambos extremos del estado
+    extremos = propiedades(np.array([0., 1.]), np.array(calibracion["coef"]))
+    cov = np.asarray(calibracion["cov_mecanica"])
+    var = np.stack([cov[:, 0, 0], cov.sum(axis=(1, 2))])
+    banda = 2 * np.sqrt(np.maximum(var, 0) + np.square(calibracion["sigma_pred"])) + calibracion["margen_discretizacion"]
+    alcance = np.column_stack(((extremos - banda).min(axis=0), (extremos + banda).max(axis=0)))
     return {"version": version_biblioteca(calibracion), "grado": GRADO, "carga": CARGA,
+            "alcance_ley": alcance.tolist(), "malla": MALLA, "f_rad_interior": 1.0,
             "referencia_publicada": json.loads(PROBETAS.read_text(encoding="utf8")),
             "evidencia": calibracion["evidencia"], "liberacion_C": LIBERACION_C,
             "base": "-".join(map(str, BASE)), "propiedades": PROPIEDADES,
@@ -123,11 +132,15 @@ def diagnosticar(biblioteca, limites):
     for (nombre, lado), objetivo in limites.items():
         if nombre not in PROPIEDADES or lado not in (0, 1) or not np.isfinite(objetivo):
             raise ValueError("Revise la propiedad, el lado y el valor finito de cada límite.")
-    for nombre in PROPIEDADES:
+    fuera = []
+    for i, nombre in enumerate(PROPIEDADES):
         bajo = limites.get((nombre, 0), -np.inf)
         alto = limites.get((nombre, 1), np.inf)
         if bajo > alto:
             raise ValueError("El mínimo supera al máximo.")
+        minimo, maximo = biblioteca["alcance_ley"][i]
+        if alto < minimo or bajo > maximo:
+            fuera.append(nombre)
     mejor = None
     mejor_clave = None
     for receta in biblioteca["recetas"]:
@@ -140,13 +153,13 @@ def diagnosticar(biblioteca, limites):
                              "margen": margen, "normalizado": margen / biblioteca["sigma"][i],
                              **{k: extremo[k] for k in ("valor", "rollo", "r", "z", "escenario")}})
         peor = min(d["normalizado"] for d in detalles)
-        cumple = receta["estado_en_dominio"] and peor >= 0
+        cumple = not fuera and receta["estado_en_dominio"] and peor >= 0
         tiempo = receta["liberacion_h"]
         clave = (0, tiempo, -peor, receta["id"]) if cumple else (1, -peor, tiempo, receta["id"])
         if mejor_clave is None or clave < mejor_clave:
             mejor_clave = clave
             mejor = {"id": receta["id"], "cumple": cumple, "en_dominio": receta["estado_en_dominio"],
-                     "limites": detalles}
+                     "limites": detalles, "fuera_de_rango": bool(fuera), "propiedades_fuera": fuera}
     if mejor is None:
         raise ValueError("La biblioteca no contiene recetas evaluadas.")
     return mejor

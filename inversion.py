@@ -6,7 +6,7 @@ from importlib.metadata import version
 import numpy as np
 from scipy.optimize import least_squares
 
-from recetas import (CARGA, ESCALA, PROPIEDADES, REFERENCIA, SIGMA_ENSAYO, campo,
+from recetas import (BASE, CARGA, ESCALA, MALLA, PROPIEDADES, REFERENCIA, SIGMA_ENSAYO, campo, indice_liberacion,
                      estado_metalurgico, fronteras, fronteras_medidas, muestra, propiedades,
                      respuesta_horno)
 
@@ -27,7 +27,7 @@ def guardar(nombre, datos):
                                            indent=2), encoding="utf8")
 
 
-def observaciones_demo():
+def observaciones_demo(f_rad_interior=1.0):
     azar = np.random.default_rng(1010)
     lotes = []
     for i, receta in enumerate(TRATAMIENTOS):
@@ -39,7 +39,8 @@ def observaciones_demo():
                     "pared": pared(horas * 3600).tolist(), "gas": gas(horas * 3600).tolist(),
                     "termopares": [], "probetas": []}
         perfiles = fronteras_medidas(horas, registro["pared"], registro["gas"])
-        res = campo(receta, VERDAD, (14, 17), 150, fin, perfiles)
+        malla_fina = tuple(round(1.25 * n) for n in MALLA)
+        res = campo(receta, VERDAD, malla_fina, 150, fin, perfiles, f_rad_interior)
         tiempos = np.arange(1, fin, 1.5)
         for posicion in SENSORES:
             valores = muestra(res, *posicion, tiempos) + azar.normal(0, 2, len(tiempos))
@@ -54,7 +55,7 @@ def observaciones_demo():
     return lotes
 
 
-def reproducir(lote, transporte, fin=None, malla=(10, 13)):
+def reproducir(lote, transporte, fin=None, malla=MALLA):
     horas = lote["horas"]
     perfiles = fronteras_medidas(horas, lote["pared"], lote["gas"])
     return campo(lote["receta"], transporte, malla, 300,
@@ -171,7 +172,23 @@ def ajustar(lotes, evidencia="Datos sintéticos"):
     error = pred[prueba] - y[prueba]
     firma = hashlib.sha256(json.dumps(lotes, sort_keys=True).encode()).hexdigest()
     programas = np.array([l["receta"] for l in entrenamiento])
-    return {"version": 1, "evidencia": evidencia, "observaciones_sha256": firma,
+    # Diferencia de extremos locales de la receta base entre las dos mallas finales
+    extremos = []
+    mallas = [MALLA, tuple(round(1.25 * n) for n in MALLA)]
+    horno = ajustar_horno(entrenamiento)
+    perfiles = None
+    if horno:
+        fin = BASE[0] + BASE[2] + BASE[3] + 75
+        h = np.linspace(0, fin, fin * 60 + 1)
+        orden = fronteras(BASE)[0](h * 3600)
+        perfiles = fronteras_medidas(h, *[respuesta_horno(h, orden, 25, *horno[k]) for k in ("pared", "gas")])
+    for malla in mallas:
+        res = campo(BASE, termico["parametros"], malla=malla, perfiles=perfiles)
+        fin = indice_liberacion(res, BASE) + 1
+        estado = estado_metalurgico(res["T"][:fin], res["t"][:fin] / 3600)
+        extremos.append(propiedades(np.array([estado.min(), estado.max()]), np.array(coef)))
+    return {"version": 2, "evidencia": evidencia, "observaciones_sha256": firma,
+            "mallas_discretizacion": mallas, "margen_discretizacion": np.abs(extremos[1] - extremos[0]).max(axis=0).tolist(),
             "versiones": {p: version(p) for p in ("numpy", "scipy")},
             "ambito": {"grado": "SAE 1010", "carga": CARGA,
                        "reduccion": [min(l["carga"]["reduccion"] for l in entrenamiento),
@@ -179,7 +196,7 @@ def ajustar(lotes, evidencia="Datos sintéticos"):
                        "carbono_pct": [min(l["carga"]["carbono_pct"] for l in entrenamiento),
                                        max(l["carga"]["carbono_pct"] for l in entrenamiento)],
                        "rangos_fases": np.stack([programas.min(axis=0), programas.max(axis=0)], axis=1).tolist()},
-            "horno": ajustar_horno(entrenamiento),
+            "horno": horno,
             "fuente_transporte": [l["lote"] for l in entrenamiento],
             "termico": termico, "coef": np.asarray(coef).tolist(), "cov_mecanica": covarianzas,
             "residuos_ajuste": (pred[~prueba] - y[~prueba]).tolist(),
@@ -199,4 +216,10 @@ if __name__ == "__main__":
     registros = observaciones_demo()
     guardar("observaciones.json", registros)
     guardar("calibracion.json", ajustar(registros))
+    # Contraste de inversión con una frontera interior distinta en el generador
+    contraste = ajustar(observaciones_demo(f_rad_interior=0.5))
+    guardar("contraste_interior.json", {"factor_generador": 0.5, "factor_inversion": 1.0,
+            "parametros_generadores": VERDAD, "parametros_recuperados": contraste["termico"]["parametros"],
+            "lotes_reservados": contraste["lotes_reservados"], "rmse_propiedades": contraste["rmse_validacion"],
+            "rmse_termopares_C": contraste["rmse_termopares_C"]})
 

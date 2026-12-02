@@ -2,21 +2,13 @@
   "convergencia": [
     {
       "malla": [
-        8,
-        9
-      ],
-      "paso_s": 300,
-      "llegada_h": 8.653042639468188,
-      "error_balance_relativo": 5.159718417682864e-05
-    },
-    {
-      "malla": [
         20,
         31
       ],
-      "paso_s": 60,
-      "llegada_h": 9.095802413719333,
-      "error_balance_relativo": 3.882372608117246e-06
+      "paso_s": 30,
+      "llegada_h": 9.095811296196956,
+      "error_balance_relativo": 8.33435241853044e-07,
+      "distancia_richardson_min": 20.143008974035688
     },
     {
       "malla": [
@@ -25,15 +17,123 @@
       ],
       "paso_s": 30,
       "llegada_h": 9.160742555092217,
-      "error_balance_relativo": 9.330401476636037e-07
+      "error_balance_relativo": 6.587527493455862e-07,
+      "distancia_richardson_min": 16.247133440320063
+    },
+    {
+      "malla": [
+        32,
+        49
+      ],
+      "paso_s": 30,
+      "llegada_h": 9.217334348396069,
+      "error_balance_relativo": 5.553376354432544e-07,
+      "distancia_richardson_min": 12.851625842088943
+    },
+    {
+      "malla": [
+        40,
+        61
+      ],
+      "paso_s": 30,
+      "llegada_h": 9.259324086435898,
+      "error_balance_relativo": 5.58742232248106e-07,
+      "distancia_richardson_min": 10.332241559699185
     }
   ],
-  "primer_minuto": 370,
-  "slsqp_h": 6.160742555092218,
+  "ajustes_gci": [
+    {
+      "mallas": [
+        [
+          20,
+          31
+        ],
+        [
+          25,
+          39
+        ],
+        [
+          32,
+          49
+        ]
+      ],
+      "p": 0.801431885825307,
+      "richardson_h": 9.487180860405381,
+      "razones_malla": [
+        1.2540257753177524,
+        1.2681502782419474
+      ],
+      "gci_fina_min": 20.23848840069844,
+      "gci_media_min": 24.482872898487336,
+      "cociente_asintotico": 1.0061776425833941,
+      "asintotico": false
+    },
+    {
+      "mallas": [
+        [
+          25,
+          39
+        ],
+        [
+          32,
+          49
+        ],
+        [
+          40,
+          61
+        ]
+      ],
+      "p": 0.9868950507234777,
+      "richardson_h": 9.431528112430884,
+      "razones_malla": [
+        1.2681502782419474,
+        1.2474463711837842
+      ],
+      "gci_fina_min": 12.91530194962398,
+      "gci_media_min": 16.064532302611116,
+      "cociente_asintotico": 1.0045555185970976,
+      "asintotico": true
+    }
+  ],
+  "tolerancia_min": 15,
+  "malla": [
+    32,
+    49
+  ],
+  "gci_malla_min": 16.064532302611177,
+  "primer_minuto": 374,
+  "meseta_protegida_min": 391,
+  "slsqp_h": 6.217334348396072,
   "permanencia_min": {
-    "366": 56.355446694466984,
-    "369": 59.35544669446703,
-    "370": 60.355446694467076
+    "373": 59.95993909623589,
+    "374": 60.959939096235836,
+    "391": 77.95993909623593
   },
-  "margen_original_s": 16
+  "sensibilidad_interior": [
+    {
+      "factor": 1.0,
+      "llegada_650_h": 9.217318983053545,
+      "liberacion_h": 43.333333333333336,
+      "error_balance_relativo": 4.381404285370704e-06
+    },
+    {
+      "factor": 0.5,
+      "llegada_650_h": 10.471826395514398,
+      "liberacion_h": 46.4,
+      "error_balance_relativo": 3.943877342225499e-06
+    },
+    {
+      "factor": 0.0,
+      "llegada_650_h": null,
+      "liberacion_h": 50.55,
+      "error_balance_relativo": 2.8745955887752317e-06
+    }
+  ],
+  "liberacion_por_umbral_h": {
+    "150": 52.416666666666664,
+    "200": 43.333333333333336,
+    "250": 37.166666666666664,
+    "300": 32.666666666666664
+  },
+  "liberacion_C": 200
 }

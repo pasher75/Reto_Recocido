@@ -1,0 +1,4 @@
+inicio_h,meseta_h,margen_h,convergio,mensaje,iteraciones,evaluaciones_objetivo
+8.0,6.095822852133321,-4.440892098500626e-14,True,Optimization terminated successfully,3,6
+0.0,0.0,-1.0,False,Positive directional derivative for linesearch,5,2
+16.0,6.095822852133395,3.019806626980426e-14,True,Optimization terminated successfully,4,8

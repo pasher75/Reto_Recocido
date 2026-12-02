@@ -17,6 +17,10 @@ button { margin: .9rem 0; background: #184638; color: white; padding: .55rem 1re
 table { border-collapse: collapse; width: 100%; margin: .5rem 0 }
 td, th { text-align: left; border-bottom: 1px solid #d5dcd8; padding: .45rem .3rem }
 canvas { width: 100%; height: 300px }
+#leyenda { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-top: 1rem }
+#leyenda section { display: grid; align-content: start; gap: .35rem }
+#leyenda span { display: flex; align-items: center; gap: .5rem }
+#leyenda svg { width: 50px; height: 12px }
 .evidencia { color: #654315 }
 summary { cursor: pointer }
 .tabla { overflow-x: auto }
@@ -47,7 +51,7 @@ summary { cursor: pointer }
 <p id="duracion"></p><table><thead><tr><th>Fase</th><th>Tiempo (h)</th><th>Consigna o criterio</th></tr></thead><tbody id="fases"></tbody></table>
 <h2>Perfil térmico</h2><p class="evidencia" id="fuenteGrafica"></p>
 <canvas id="curvas" role="img" aria-label="Consignas y temperaturas del acero a lo largo del ciclo"></canvas>
-<p id="leyenda"></p>
+<div id="leyenda" role="group" aria-label="Leyenda del perfil térmico"></div>
 <h2>Propiedades al liberar la carga</h2><p class="evidencia" id="fuentePropiedades"></p>
 <p id="cobertura"></p>
 <table><thead><tr><th>Propiedad</th><th>Solicitado</th><th>Predicción</th></tr></thead><tbody id="predicciones"></tbody></table>

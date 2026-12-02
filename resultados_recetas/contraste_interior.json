@@ -1,0 +1,24 @@
+{
+  "factor_generador": 0.5,
+  "factor_inversion": 1.0,
+  "parametros_generadores": [
+    3.55,
+    4.25,
+    0.86
+  ],
+  "parametros_recuperados": [
+    4.735999993665278,
+    3.867908918995956,
+    0.8030000248217146
+  ],
+  "lotes_reservados": [
+    "S5",
+    "S6"
+  ],
+  "rmse_propiedades": [
+    15.913889970189027,
+    12.583045208181355,
+    1.7957276992170506
+  ],
+  "rmse_termopares_C": 5.04533746710938
+}

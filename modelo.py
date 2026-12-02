@@ -18,10 +18,10 @@ def conductividad_radial(temperatura, k_acero, parametros):
     return (lamina + hueco) / (lamina / k_acero + hueco / k_gas)
 
 
-def flujo_superficie(superficie, gas, horno, parametros):
+def flujo_superficie(superficie, gas, horno, parametros, fraccion_radiacion=1.0):
     conveccion = parametros["h_conv"] * (gas - superficie)
     radiacion = parametros["emisividad"] * 5.670374e-8 * ((horno + 273.15)**4 - (superficie + 273.15)**4)
-    return conveccion + radiacion
+    return conveccion + fraccion_radiacion * radiacion
 
 
 def balance_energia(temperatura, gas, horno, parametros, malla, k_acero):
@@ -48,7 +48,8 @@ def balance_energia(temperatura, gas, horno, parametros, malla, k_acero):
 
     # Convección y radiación sobre las superficies expuestas
     for cara in (0, -1):
-        potencia[:, cara] += flujo_superficie(temperatura[:, cara], gas, horno, parametros) * malla["area_radial"][cara]
+        factor = parametros.get("f_rad_interior", 1.0) if cara == 0 else 1.0
+        potencia[:, cara] += flujo_superficie(temperatura[:, cara], gas, horno, parametros, factor) * malla["area_radial"][cara]
     potencia[-1, :, -1] += flujo_superficie(temperatura[-1, :, -1], gas, horno, parametros) * area_axial
     return potencia
 

@@ -8,6 +8,8 @@ const base = biblioteca.recetas.find(receta => receta.id === biblioteca.base);
 let trazos = [];
 
 function buscar(limites) {
+    const fuera = limites.filter(l => l.lado === 0 ? l.valor > biblioteca.alcance_ley[l.i][1] :
+        l.valor < biblioteca.alcance_ley[l.i][0]);
     let mejor = null;
     const evaluadas = [];
     for (const receta of biblioteca.recetas) {
@@ -19,7 +21,7 @@ function buscar(limites) {
             detalles.push({limite, extremo, margen, normalizado});
         }
         const peor = detalles.reduce((a, b) => a.normalizado <= b.normalizado ? a : b);
-        const cumple = receta.estado_en_dominio && peor.margen >= 0;
+        const cumple = !fuera.length && receta.estado_en_dominio && peor.margen >= 0;
         const candidato = {receta, peor, cumple, detalles};
         evaluadas.push(candidato);
         if (!mejor || comparar(candidato, mejor) < 0) mejor = candidato;
@@ -27,6 +29,7 @@ function buscar(limites) {
     const anteriores = evaluadas.filter(c => c.receta.liberacion_h < mejor.receta.liberacion_h && !c.cumple);
     anteriores.sort((a, b) => b.receta.liberacion_h - a.receta.liberacion_h || comparar(a, b));
     mejor.anterior = anteriores[0];
+    mejor.fuera = fuera;
     return mejor;
 }
 
@@ -93,7 +96,7 @@ function dibujar() {
     for (const serie of trazos) {
         ctx.beginPath();
         ctx.strokeStyle = serie.color;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = serie.grosor;
         ctx.setLineDash(serie.guion);
         serie.h.forEach((t, i) => i ? ctx.lineTo(px(t), py(serie.y[i])) : ctx.moveTo(px(t), py(serie.y[i])));
         ctx.stroke();
@@ -111,9 +114,16 @@ function presentar(seleccion, limites) {
     elemento("programa").textContent = (cumple ? "Programa propuesto · " : "Programa comparado · ") + receta.id;
     elemento("mensaje").textContent = cumple ? "Receta de menor duración entre las evaluadas que cumplen." :
         "Ninguna receta respaldada por el ajuste cumple todos los límites. Comparación más cercana.";
+    const fuera = seleccion.fuera;
+    if (fuera.length) {
+        elemento("mensaje").textContent = "Objetivo fuera del alcance de la ley mecánica (" + biblioteca.evidencia + "): " +
+            fuera.map(l => nombres[l.i] + " (" + biblioteca.alcance_ley[l.i].map(numero).join(" – ") + " " + unidades[l.i] + ")").join(", ") +
+            ". Para determinar si el proceso puede alcanzarlo se necesitan ensayos. Comparación más cercana.";
+    }
     elemento("duracion").textContent = "Tiempo hasta liberación: " + numero(receta.liberacion_h) +
         " h · Referencia: " + numero(base.liberacion_h) + " h." +
-        (cumple ? " Ahorro modelado: " + numero(base.liberacion_h - receta.liberacion_h) + " h." : "");
+        (cumple ? " Ahorro hasta liberación: " + numero(base.liberacion_h - receta.liberacion_h) + " h." : "") +
+        " Liberación a " + biblioteca.liberacion_C + " °C · factor radiativo interior " + numero(biblioteca.f_rad_interior) + ".";
     const fases = elemento("fases");
     fases.replaceChildren();
     fila(fases, ["Calentamiento", "0 – " + rampa, "Rampa de 25 a " + cima + " °C"]);
@@ -161,18 +171,33 @@ function presentar(seleccion, limites) {
     }
     const ref = base.propiedades[limite.nombre][limite.lado];
     trazos = [
-        {nombre:"Consigna de la receta consultada", color:"#843416", guion:[], h:receta.h, y:receta.orden},
-        {nombre:"Gas del escenario", color:"#846813", guion:[3, 4], h:receta.h, y:receta.gas},
-        {nombre:"Acero limitante de la receta consultada", color:"#005f51", guion:[], h:receta.h, y:extremo.acero},
-        {nombre:"Consigna de referencia", color:"#566487", guion:[7, 4], h:base.h, y:base.orden},
-        {nombre:"Acero limitante de referencia", color:"#493b80", guion:[2, 4], h:base.h, y:ref.acero}
+        {nombre:"Consigna", color:"#a34200", grosor:4, guion:[], h:receta.h, y:receta.orden},
+        {nombre:"Gas del escenario", color:"#735800", grosor:2.5, guion:[2, 4], h:receta.h, y:receta.gas},
+        {nombre:"Acero limitante", color:"#006c88", grosor:4, guion:[], h:receta.h, y:extremo.acero},
+        {nombre:"Consigna", color:"#402210", grosor:2, guion:[12, 7], h:base.h, y:base.orden},
+        {nombre:"Acero limitante", color:"#472078", grosor:2, guion:[9, 4, 2, 4], h:base.h, y:ref.acero}
     ];
     elemento("leyenda").replaceChildren();
-    for (const serie of trazos) {
-        const texto = document.createElement("span");
-        texto.style.color = serie.color;
-        texto.textContent = "━ " + serie.nombre + "  ";
-        elemento("leyenda").append(texto);
+    for (const [titulo, series] of [["Receta consultada", trazos.slice(0, 3)], ["Referencia", trazos.slice(3)]]) {
+        const grupo = document.createElement("section");
+        const encabezado = document.createElement("strong");
+        encabezado.textContent = titulo;
+        grupo.append(encabezado);
+        for (const serie of series) {
+            const fila = document.createElement("span");
+            const muestra = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            muestra.setAttribute("viewBox", "0 0 50 12");
+            muestra.setAttribute("aria-hidden", "true");
+            const linea = document.createElementNS(muestra.namespaceURI, "path");
+            linea.setAttribute("d", "M1 6 H49");
+            linea.setAttribute("stroke", serie.color);
+            linea.setAttribute("stroke-width", serie.grosor);
+            linea.setAttribute("stroke-dasharray", serie.guion.join(" ") || "none");
+            muestra.append(linea);
+            fila.append(muestra, serie.nombre);
+            grupo.append(fila);
+        }
+        elemento("leyenda").append(grupo);
     }
     dibujar();
 }

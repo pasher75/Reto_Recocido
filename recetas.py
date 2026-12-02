@@ -2,6 +2,7 @@ import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 
 from estudios import caso_base
+from analisis import tiempo_liberacion
 from modelo import simular
 from perfiles import perfil_por_fases
 
@@ -13,6 +14,7 @@ CARGA = {"rollos": 3, "radio_interior_m": 0.254, "radio_exterior_m": 0.9145,
          "carbono_pct": 0.10, "manganeso_pct": 0.45, "estado": "laminado en frío",
          "superficie": "preoxidada supuesta", "orden": "tres rollos idénticos desde la base"}
 BASE = (4, 899, 16, 6)
+MALLA = (32, 49)
 LIBERACION_C = 200
 PROPIEDADES = ("cedencia", "traccion", "elongacion")
 SIGMA_ENSAYO = np.array([4., 5., 0.65])
@@ -46,7 +48,7 @@ def respuesta_horno(horas, consigna, inicial, ganancia, retardo_h):
     return real
 
 
-def campo(receta, transporte=REFERENCIA, malla=(8, 9), paso=300, fin=None, perfiles=None):
+def campo(receta, transporte=REFERENCIA, malla=(8, 9), paso=300, fin=None, perfiles=None, f_rad_interior=1.0):
     caso = caso_base()
     hueco, h, emisividad = transporte
     rampa, _, meseta, descenso = receta
@@ -56,7 +58,7 @@ def campo(receta, transporte=REFERENCIA, malla=(8, 9), paso=300, fin=None, perfi
          "espacio_gas": hueco * 1e-6, "h_conv": h, "emisividad": emisividad,
          "k_gas": lambda t: 0.05, "N_r": malla[0], "N_z": malla[1],
          "paso_temporal": paso, "paso_maximo": min(paso, 600), "t_total_h": fin,
-         "objetivos": [650]}
+         "objetivos": [650], "f_rad_interior": f_rad_interior}
     pared, gas = fronteras(receta) if perfiles is None else perfiles
     res = simular(p, pared, gas)
     res.update(pared=pared(res["t"]), gas=gas(res["t"]))
@@ -79,10 +81,8 @@ def muestra(res, rollo, radio, altura, horas):
 def indice_liberacion(res, receta):
     horas = res["t"] / 3600
     maximas = res["T"].max(axis=(1, 2, 3))
-    validos = np.flatnonzero((horas >= receta[0] + receta[2]) & (maximas <= LIBERACION_C))
-    if not validos.size:
-        raise ValueError("La carga no alcanza la temperatura de liberación.")
-    return int(validos[0])
+    llegada = tiempo_liberacion(res["t"], maximas, receta[0] + receta[2], LIBERACION_C)
+    return int(np.searchsorted(horas, llegada))
 
 
 def estado_metalurgico(temperatura, horas, carga=CARGA):

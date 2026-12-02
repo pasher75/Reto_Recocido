@@ -25,6 +25,14 @@ def tiempo_objetivo(t, T_min, T_obj):
     return intervalos[0, 0] if len(intervalos) else np.nan
 
 
+def tiempo_liberacion(t, T_max, desde_h, umbral):
+    horas = np.asarray(t) / 3600
+    indices = np.flatnonzero((horas >= desde_h) & (np.asarray(T_max) <= umbral))
+    if not indices.size:
+        raise ValueError("La carga no alcanza la temperatura de liberación.")
+    return float(horas[indices[0]])
+
+
 def indicadores_objetivo(t, minima, objetivos):
     series = [*minima.T, minima.min(axis=1)]
     indicadores = {}
