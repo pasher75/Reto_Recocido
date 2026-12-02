@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 async function verificar() {
     const python = process.argv[2] || "python";
     const resultado = execFileSync(python, ["comprobar_recetas.py"], {cwd: __dirname, encoding: "utf8"});
-    const referencia = JSON.parse(resultado).busquedas;
+    const referencia = JSON.parse(resultado);
     const opciones = {headless: true};
     if (process.argv[3]) opciones.executablePath = process.argv[3];
     const navegador = await chromium.launch(opciones);
@@ -22,16 +22,36 @@ async function verificar() {
             for (const [id, valor] of Object.entries(valores)) await pagina.locator("#" + id).fill(String(valor));
             await pagina.getByRole("button", {name: "Buscar receta"}).click();
         }
-        for (const [nombre, limites] of [
-            ["alcanzable", {elongacion0: 15}], ["mas_estricto", {elongacion0: 28}],
-            ["incompatible", {elongacion0: 30, cedencia0: 350}]
-        ]) {
+        assert.ok(await pagina.locator("input").evaluateAll(inputs => inputs.every(input => input.value === "")));
+        await pagina.locator("#origen summary").click();
+        assert.match(await pagina.locator("#rangos").innerText(), /359.94 – 564.75/);
+        assert.equal(await pagina.locator("#publicadas tr").count(), 7);
+        assert.match(await pagina.locator("#fuentePublicada").innerText(), /Alzreedy/);
+        for (const [nombre, limites] of Object.entries(referencia.entradas)) {
             await consultar(limites);
-            const [id, cumple] = referencia[nombre];
+            const [id, cumple] = referencia.busquedas[nombre];
             assert.equal(await pagina.locator("#resultado").getAttribute("data-receta"), id);
             assert.match(await pagina.locator("#mensaje").innerText(), cumple ? /menor duración/ : /Ninguna receta/);
             assert.equal(await pagina.locator("#predicciones tr").count(), 3);
             assert.equal(await pagina.locator("#fases tr").count(), 3);
+            assert.equal((await pagina.locator("#duracion").innerText()).includes("Ahorro"), cumple);
+            if (nombre === "extrapolacion" || nombre === "captura") {
+                assert.match(await pagina.locator("#fuentePropiedades").innerText(), /Extrapolación/);
+                assert.match(await pagina.locator("#mensaje").innerText(), /Comparación más cercana/);
+            }
+            if (nombre === "captura") {
+                const misses = referencia.captura.limites.filter(d => d.margen < 0);
+                const filas = await pagina.locator("#faltas li").allInnerTexts();
+                assert.equal(filas.length, misses.length);
+                for (const [i, d] of misses.entries()) {
+                    assert.ok(filas[i].includes((-d.margen).toFixed(2) + " MPa en rollo " + d.rollo));
+                    assert.ok(filas[i].includes("radio " + d.r.toFixed(2) + " m y altura local " + d.z.toFixed(2) + " m"));
+                }
+                assert.match(await pagina.locator("#predicciones tr").nth(2).innerText(), /33.84 – 37.48 · Dentro de límites/);
+                assert.match(await pagina.locator("#rangos").innerText(), /218.29 – 245.07/);
+            }
+            if (nombre === "extrapolacion") assert.equal(await pagina.locator("#faltas li").count(), 0);
+            if (nombre === "fuera") assert.match(await pagina.locator("#cobertura").innerText(), /intervalo solicitado de alargamiento/);
             const coherente = await pagina.evaluate(id => {
                 const r = biblioteca.recetas.find(v => v.id === id);
                 return trazos[0].y === r.orden && trazos[1].y === r.gas &&
@@ -40,7 +60,7 @@ async function verificar() {
             }, id);
             assert.ok(coherente);
         }
-        for (const [valores, mensaje] of [[{}, /al menos/], [{elongacion0: 95}, /fuera del intervalo/],
+        for (const [valores, mensaje] of [[{}, /al menos/],
                                            [{cedencia0: 350, cedencia1: 340}, /mínimo supera/]]) {
             await consultar(valores);
             assert.match(await pagina.locator("#mensaje").innerText(), mensaje);

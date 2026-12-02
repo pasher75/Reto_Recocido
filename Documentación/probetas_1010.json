@@ -1,0 +1,21 @@
+{
+  "fuente": "Ali M. Alzreedy (2022), tablas 1 y 2, p. 13",
+  "url": "https://www.lam.edu.ly/ar/images/acadj/issue22/03Effect_of_Process_Annealing.pdf#page=2",
+  "espesor_mm": 1.5,
+  "reduccion_pct": 50,
+  "carbono_pct": 0.103,
+  "manganeso_pct": 0.350,
+  "permanencia_recocido_h": 1,
+  "enfriamiento_recocido": "En horno hasta temperatura ambiente",
+  "sin_reportar": ["longitud de galga", "orientación", "definición de cedencia", "norma de tracción", "velocidades de calentamiento y enfriamiento"],
+  "columnas": ["temperatura_recocido_C", "cedencia_MPa", "traccion_MPa", "elongacion_pct"],
+  "probetas": [
+    [null, 638, 662, 2],
+    [300, 616, 651, 4],
+    [400, 588, 637, 6],
+    [500, 518, 586, 10],
+    [550, 428, 519, 18],
+    [600, 174, 311, 34],
+    [650, 169, 309, 35]
+  ]
+}

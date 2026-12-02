@@ -20,6 +20,16 @@ El valor histórico de emisividad 0.8 es compatible con el orden de magnitud de 
 
 La pareja térmica se tomó de un solo ensayo del grado 1010. Otro estudio en acero bajo en carbono encontró que la reducción previa modifica el tiempo de recristalización a temperatura constante. La receta de la colada y la comprobación de propiedades mecánicas siguen siendo necesarias. [Alzreedy, ensayo de 1010, pp. 12–16](https://doi.org/10.65540/jar.v22i.469) · [Influencia de la reducción en frío](https://doi.org/10.1016/S1006-706X(17)30012-2)
 
+## Alcance mecánico de las probetas y de la biblioteca
+
+Las [siete filas de la tabla de referencia](probetas_1010.json) conservan las propiedades por probeta, desde el material laminado en frío hasta el recocido a 650 °C. El estudio empleó una probeta por condición, lámina de 1.5 mm y reducción del 50 %. Sus seis tratamientos tuvieron una hora de permanencia y enfriamiento en horno. La orientación, la longitud de galga, la definición de cedencia y la historia térmica local cuantitativa quedan sin documentar. [Alzreedy, procedimiento y tabla 2](https://www.lam.edu.ly/ar/images/acadj/issue22/03Effect_of_Process_Annealing.pdf#page=2)
+
+En los cuatro lotes sintéticos de ajuste, el intervalo de cedencia empieza en 225.28 MPa. La ley puntual ajustada es lineal en un estado entre 0 y 1 y su menor cedencia posible es de unos 220.66 MPa. La probeta publicada de 600 °C alcanzó 174 MPa de cedencia, 311 MPa de tracción y 34 % de alargamiento. El cuaderno calcula los extremos de la ley para cada propiedad y compara las siete mediciones. Las bandas de la biblioteca incluyen también incertidumbre paramétrica y dispersión de ensayo.
+
+Para objetivos de 172–205 MPa de cedencia, 359.94–564.75 MPa de tracción (extremos redondeados del ajuste sintético) y 29–45 % de alargamiento, la receta comparada supera el máximo de cedencia en 40.07 MPa en el rollo 3 y queda corta en tracción por 5.08 MPa en el rollo 2. El alargamiento cumple. Parte de esa carga sale del intervalo de estados calibrados.
+
+Para recalibrar la carga de 3.49 mm, vincular material y condición entrante comparables con temperaturas locales hasta terminar el enfriamiento y ensayos de la misma posición. Registrar norma, criterio de cedencia, galga, orientación y etapa de acabado. Reservar lotes completos independientes para comprobar las tres propiedades y los casos de falsa aceptación.
+
 ## Reproducción y cambio del caso nominal
 
 Ejecutar los cuadernos en orden numérico desde la carpeta del proyecto. Cada uno registra sus entradas y versiones en `resultados_estudios`. Morris usa 8 trayectorias de 4 niveles; Sobol usa tamaños base de 32, 64 y 128, con semilla 42 y sin índices de segundo orden. Las tres entradas se conservaron para evaluar también los efectos pequeños. Para Sobol se eligieron distribuciones uniformes independientes como diseño académico condicionado al mismo gas y acabado. Se varían el contacto interno, el coeficiente de la película de gas y la emisividad de la superficie exterior. En una planta, gas, circulación, reducción de óxidos y contacto podrían covariar. Los intervalos de confianza cuantifican la incertidumbre de muestreo dentro del diseño.

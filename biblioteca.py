@@ -95,6 +95,7 @@ def construir(calibracion, procesos=1):
         if not any(tuple(r["fases"]) == BASE for r in resultados):
             raise ValueError("Faltan ensayos que cubran el estado local de la receta de referencia.")
     return {"version": version_biblioteca(calibracion), "grado": GRADO, "carga": CARGA,
+            "referencia_publicada": json.loads(PROBETAS.read_text(encoding="utf8")),
             "evidencia": calibracion["evidencia"], "liberacion_C": LIBERACION_C,
             "base": "-".join(map(str, BASE)), "propiedades": PROPIEDADES,
             "fronteras": "Respuesta calibrada" if calibracion["horno"] else "Pared y gas prescritos",
@@ -103,8 +104,12 @@ def construir(calibracion, procesos=1):
             "recetas": resultados}
 
 
+PROBETAS = Path(__file__).resolve().parent / "Documentación" / "probetas_1010.json"
+
+
 def version_biblioteca(calibracion):
     firma = hashlib.sha256(json.dumps(calibracion, sort_keys=True).encode())
+    firma.update(PROBETAS.read_text(encoding="utf8").encode())
     for nombre in ("modelo", "recetas", "perfiles", "malla", "materiales", "biblioteca",
                    "estudios", "inversion", "analisis"):
         fuente = Path(__file__).with_name(nombre + ".py").read_text(encoding="utf8")
@@ -112,31 +117,44 @@ def version_biblioteca(calibracion):
     return firma.hexdigest()[:12]
 
 
-def seleccionar(biblioteca, limites):
+def diagnosticar(biblioteca, limites):
     if not limites:
         raise ValueError("Introduzca al menos un límite.")
-    for i, nombre in enumerate(PROPIEDADES):
+    for (nombre, lado), objetivo in limites.items():
+        if nombre not in PROPIEDADES or lado not in (0, 1) or not np.isfinite(objetivo):
+            raise ValueError("Revise la propiedad, el lado y el valor finito de cada límite.")
+    for nombre in PROPIEDADES:
         bajo = limites.get((nombre, 0), -np.inf)
         alto = limites.get((nombre, 1), np.inf)
         if bajo > alto:
             raise ValueError("El mínimo supera al máximo.")
-        minimo, maximo = biblioteca["dominio"][i]
-        if bajo > maximo or alto < minimo:
-            raise ValueError("Objetivo fuera del dominio observado.")
-    ranking = []
+    mejor = None
+    mejor_clave = None
     for receta in biblioteca["recetas"]:
-        margenes = []
+        detalles = []
         for (nombre, lado), objetivo in limites.items():
             i = PROPIEDADES.index(nombre)
-            extremo = receta["propiedades"][nombre][lado]["valor"]
-            margen = extremo - objetivo if lado == 0 else objetivo - extremo
-            margenes.append(margen / biblioteca["sigma"][i])
-        peor = min(margenes)
-        ranking.append((peor, receta["liberacion_h"], receta["id"]))
-    factibles = [r for r in ranking if r[0] >= 0]
-    if factibles:
-        return min(factibles, key=lambda r: (r[1], -r[0], r[2]))[2], True
-    return min(ranking, key=lambda r: (-r[0], r[1], r[2]))[2], False
+            extremo = receta["propiedades"][nombre][lado]
+            margen = (1 if lado == 0 else -1) * (extremo["valor"] - objetivo)
+            detalles.append({"propiedad": nombre, "lado": lado, "objetivo": objetivo,
+                             "margen": margen, "normalizado": margen / biblioteca["sigma"][i],
+                             **{k: extremo[k] for k in ("valor", "rollo", "r", "z", "escenario")}})
+        peor = min(d["normalizado"] for d in detalles)
+        cumple = receta["estado_en_dominio"] and peor >= 0
+        tiempo = receta["liberacion_h"]
+        clave = (0, tiempo, -peor, receta["id"]) if cumple else (1, -peor, tiempo, receta["id"])
+        if mejor_clave is None or clave < mejor_clave:
+            mejor_clave = clave
+            mejor = {"id": receta["id"], "cumple": cumple, "en_dominio": receta["estado_en_dominio"],
+                     "limites": detalles}
+    if mejor is None:
+        raise ValueError("La biblioteca no contiene recetas evaluadas.")
+    return mejor
+
+
+def seleccionar(biblioteca, limites):
+    resultado = diagnosticar(biblioteca, limites)
+    return resultado["id"], resultado["cumple"]
 
 
 def exportar(biblioteca):

@@ -2,7 +2,21 @@
 
 Abrir [el buscador de recetas](interfaz/index.html) directamente desde disco. Al copiarlo a otro equipo, conservar juntos los tres archivos de `interfaz/`. Introducir uno o más límites de cedencia, resistencia a la tracción y alargamiento. Para la demostración, comparar un mínimo de alargamiento de 15 % con uno de 28 %. Agregar un mínimo de cedencia de 350 MPa al de alargamiento de 30 % muestra un conflicto.
 
-**Evidencia sintética.** Las propiedades, observaciones de termopar, controles permitidos y temperatura de liberación corresponden a un ejercicio académico. Las predicciones se refieren a tres rollos idénticos y a la condición posterior al ciclo modelado. La especificación y el estado de acabado de un pedido real deben establecerse con Calidad.
+**Evidencia sintética.** Las propiedades calculadas, observaciones de termopar, controles permitidos y temperatura de liberación corresponden a un ejercicio académico. Las predicciones se refieren a tres rollos idénticos y a la condición posterior al ciclo modelado. La especificación y el estado de acabado de un pedido real deben establecerse con Calidad.
+
+## Interpretar una consulta
+
+El buscador acepta límites inclusivos y los compara antes de redondear. En **Origen de los valores** se pueden consultar los extremos de las probetas de ajuste y las siete probetas publicadas. Cada fila publicada conserva las tres propiedades de un mismo ensayo. Las bandas de cada receta abarcan los extremos de todas las ubicaciones y escenarios de la carga.
+
+| Propiedad | Objetivo de ejemplo | Banda de la comparación más cercana | Resultado |
+|---|---:|---:|---|
+| Cedencia (MPa) | 172–205 | 218.29–245.07 | Supera el máximo por 40.07 MPa en el rollo 3. |
+| Tracción (MPa) | 359.94–564.75 | 354.86–381.59 | Queda 5.08 MPa por debajo del mínimo en el rollo 2. |
+| Alargamiento (%) | 29–45 | 33.84–37.48 | Cumple ambos límites. |
+
+Los **359.94–564.75 MPa** son los extremos redondeados de tracción de los cuatro lotes sintéticos de ajuste. Ninguna de las 24 recetas respalda el conjunto de objetivos. La comparación más cercana, `4-899-16-6`, requiere extrapolar parte de la carga. El buscador reserva el ahorro modelado para las recetas que cumplen todos los límites dentro del intervalo de estados calibrados.
+
+En una probeta de 1.5 mm con reducción del 50 %, una hora a 600 °C y enfriamiento en horno, Alzreedy midió 174 MPa de cedencia, 311 MPa de tracción y 34 % de alargamiento. Cumple cedencia y alargamiento del ejemplo y queda 48.94 MPa por debajo del mínimo de tracción. El cuaderno contrasta las siete probetas con el alcance de la ley mecánica; el ajuste de rollos de 3.49 mm usa los lotes sintéticos. [Datos transcritos](Documentación/probetas_1010.json) · [Alzreedy, tablas 1 y 2](https://www.lam.edu.ly/ar/images/acadj/issue22/03Effect_of_Process_Annealing.pdf#page=2)
 
 ## Reproducción
 
@@ -25,7 +39,7 @@ La comprobación de navegador usa Node, Playwright y Chromium o Edge: `node comp
 | Carga | Tres rollos SAE 1010 idénticos desde la base. Radios 0.254 y 0.9145 m, ancho 1.32 m, lámina 3.49 mm, inicio a 25 °C. El ejemplo supone 0.10 % C, 0.45 % Mn, reducción en frío de 50 % y superficie preoxidada. |
 | Transferencia | Malla axisimétrica, resistencia radial entre espiras, conducción axial, placas entre rollos, base adiabática y fronteras de radiación y convección. La estimación ajusta hueco equivalente en µm, convección en W/(m²·K) y emisividad. El hueco dividido por la conductividad del gas da la resistencia adicional por vuelta. [Fuentes y supuestos del modelo](Documentación/parametros_estudios.md) y [curvas de material](Documentación/propiedades_sae.txt). |
 | Equipo académico | Rampas de 3 y 4 h, máximos de pared de 820 y 899 °C, mesetas de 3, 8 y 16 h y descensos programados de 3 y 6 h hasta 25 °C. El ejemplo prescribe la respuesta del gas y de la pared. La carga sigue enfriándose hasta que el punto más caliente de cada escenario alcanza 200 °C. La liberación se informa en el primer instante común verificado en la malla temporal de 5 min. |
-| Propiedades | La ley ilustrativa combina recuperación, recristalización y exposición durante el enfriamiento entre 450 y 650 °C. Los coeficientes que traducen ese estado a las tres propiedades se ajustan a probetas sintéticas de seis tratamientos. Otros grados, composiciones, estados iniciales, regímenes de transformación y operaciones de acabado requieren ensayos específicos. |
+| Propiedades | La ley ilustrativa combina recuperación, recristalización y exposición durante el enfriamiento entre 450 y 650 °C. Cuatro lotes sintéticos sirven para el ajuste mecánico y dos lotes independientes para validarlo. Otros grados, composiciones, estados iniciales, regímenes de transformación y operaciones de acabado requieren ensayos específicos. |
 | Incertidumbre | Se evalúan el ajuste térmico central y seis perturbaciones a dos desviaciones locales a lo largo de los ejes de covarianza. En cada celda se incluyen covarianza del ajuste mecánico y dispersión del ensayo. Las bandas cubren los escenarios calculados. El error estructural, de malla y de extrapolación requiere evaluación independiente. |
 | Objetivo | Minimizar el tiempo hasta la liberación de todo el lote. En caso de empate se favorece el mayor margen mínimo en unidades de incertidumbre de la propiedad. Para una solicitud inviable, la alternativa más cercana minimiza el mayor déficit normalizado. |
 

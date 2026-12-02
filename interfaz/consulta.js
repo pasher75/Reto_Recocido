@@ -11,17 +11,16 @@ function buscar(limites) {
     let mejor = null;
     const evaluadas = [];
     for (const receta of biblioteca.recetas) {
-        let peor = null;
+        const detalles = [];
         for (const limite of limites) {
             const extremo = receta.propiedades[limite.nombre][limite.lado];
             const margen = (limite.lado === 0 ? 1 : -1) * (extremo.valor - limite.valor);
             const normalizado = margen / biblioteca.sigma[limite.i];
-            if (!peor || normalizado < peor.normalizado) {
-                peor = {limite, extremo, margen, normalizado};
-            }
+            detalles.push({limite, extremo, margen, normalizado});
         }
-        const cumple = peor.normalizado >= 0;
-        const candidato = {receta, peor, cumple};
+        const peor = detalles.reduce((a, b) => a.normalizado <= b.normalizado ? a : b);
+        const cumple = receta.estado_en_dominio && peor.margen >= 0;
+        const candidato = {receta, peor, cumple, detalles};
         evaluadas.push(candidato);
         if (!mejor || comparar(candidato, mejor) < 0) mejor = candidato;
     }
@@ -42,6 +41,30 @@ function comparar(a, b) {
 function fila(tabla, valores) {
     const tr = tabla.insertRow();
     for (const valor of valores) tr.insertCell().textContent = valor;
+}
+
+function rangosDeAjuste(receta) {
+    const tabla = elemento("rangos");
+    tabla.replaceChildren();
+    biblioteca.propiedades.forEach((nombre, i) => {
+        const pred = receta ? receta.propiedades[nombre].map(v => numero(v.valor)).join(" – ") : "—";
+        fila(tabla, [nombres[i] + " (" + unidades[i] + ")", biblioteca.dominio[i].map(numero).join(" – "), pred]);
+    });
+}
+
+function mostrarOrigen() {
+    const ref = biblioteca.referencia_publicada;
+    const titulo = biblioteca.evidencia === "Datos sintéticos" ? "Intervalo de las probetas sintéticas" : "Intervalo de las probetas de ajuste";
+    elemento("explicacionAjuste").textContent = titulo + ". Los extremos se calculan con los lotes de ajuste. Cada pedido define sus propios límites.";
+    rangosDeAjuste(null);
+    elemento("condiciones").textContent = "Probetas publicadas de " + numero(ref.espesor_mm) + " mm con reducción del " +
+        numero(ref.reduccion_pct) + " %. Las seis probetas recocidas tuvieron una permanencia de " +
+        ref.permanencia_recocido_h + " h. " + ref.enfriamiento_recocido + ". Sin reportar: " + ref.sin_reportar.join(", ") + ".";
+    for (const [temperatura, cedencia, traccion, elongacion] of ref.probetas) {
+        fila(elemento("publicadas"), [temperatura === null ? "Laminada en frío" : temperatura + " °C", cedencia, traccion, elongacion]);
+    }
+    elemento("fuentePublicada").textContent = ref.fuente;
+    elemento("fuentePublicada").href = ref.url;
 }
 
 function dibujar() {
@@ -84,11 +107,13 @@ function presentar(seleccion, limites) {
     const {limite, extremo} = peor;
     elemento("resultado").hidden = false;
     elemento("resultado").dataset.receta = receta.id;
+    rangosDeAjuste(receta);
+    elemento("programa").textContent = (cumple ? "Programa propuesto · " : "Programa comparado · ") + receta.id;
     elemento("mensaje").textContent = cumple ? "Receta de menor duración entre las evaluadas que cumplen." :
-        "Ninguna receta cumple todos los límites. Se muestra la alternativa más cercana.";
+        "Ninguna receta respaldada por el ajuste cumple todos los límites. Comparación más cercana.";
     elemento("duracion").textContent = "Tiempo hasta liberación: " + numero(receta.liberacion_h) +
-        " h · Referencia: " + numero(base.liberacion_h) + " h · Ahorro modelado: " +
-        numero(base.liberacion_h - receta.liberacion_h) + " h.";
+        " h · Referencia: " + numero(base.liberacion_h) + " h." +
+        (cumple ? " Ahorro modelado: " + numero(base.liberacion_h - receta.liberacion_h) + " h." : "");
     const fases = elemento("fases");
     fases.replaceChildren();
     fila(fases, ["Calentamiento", "0 – " + rampa, "Rampa de 25 a " + cima + " °C"]);
@@ -99,31 +124,46 @@ function presentar(seleccion, limites) {
     const evidencia = biblioteca.evidencia + " · SAE 1010 · Modelo " + biblioteca.version;
     elemento("fuenteGrafica").textContent = evidencia + " · " + biblioteca.fronteras + ".";
     elemento("fuentePropiedades").textContent = evidencia + " · Intervalos de los escenarios evaluados." +
-        (receta.estado_en_dominio ? "" : " Parte de la carga excede los estados de las probetas sintéticas.");
+        (receta.estado_en_dominio ? "" : " Extrapolación: parte de la carga queda fuera de los estados de las probetas de ajuste. Se necesitan ensayos en esas condiciones.");
+    const sinCobertura = limites.filter(l => l.lado === 0 ? l.valor > biblioteca.dominio[l.i][1] :
+        l.valor < biblioteca.dominio[l.i][0]);
+    elemento("cobertura").textContent = sinCobertura.length ? "Ninguna probeta de ajuste alcanzó el intervalo solicitado de " +
+        sinCobertura.map(l => nombres[l.i].toLowerCase()).join(", ") + ". Consulte los intervalos y los ensayos publicados en «Origen de los valores»." : "";
     const tabla = elemento("predicciones");
     tabla.replaceChildren();
     biblioteca.propiedades.forEach((nombre, i) => {
         const rango = receta.propiedades[nombre].map(e => numero(e.valor)).join(" – ");
         const pedido = limites.filter(l => l.i === i).map(l => (l.lado ? "≤ " : "≥ ") + numero(l.valor)).join(" y ");
-        fila(tabla, [nombres[i] + " (" + unidades[i] + ")", pedido || "Libre", rango]);
+        const acotada = seleccion.detalles.filter(d => d.limite.nombre === nombre);
+        const estado = acotada.some(d => d.margen < 0) ? "Fuera de límites" : "Dentro de límites";
+        fila(tabla, [nombres[i] + " (" + unidades[i] + ")", pedido || "Libre", rango + (pedido ? " · " + estado : "")]);
     });
-    elemento("limitante").textContent = "Límite " + (limite.lado ? "máximo" : "mínimo") + " de " +
-        nombres[limite.i].toLowerCase() + " · " + (cumple ? "Margen: " : "Déficit: ") +
-        numero(Math.abs(peor.margen)) + " " + unidades[limite.i] + " · Rollo " + extremo.rollo +
-        " desde la base, radio " + numero(extremo.r) + " m y altura local " + numero(extremo.z) + " m.";
+    const unidadMargen = i => i === 2 ? "puntos porcentuales" : "MPa";
+    const ubicacion = e => "rollo " + e.rollo + ", radio " + numero(e.r) + " m y altura local " + numero(e.z) + " m";
+    elemento("faltas").replaceChildren();
+    elemento("limitante").textContent = peor.margen < 0 ? "Límites incumplidos" :
+        "Menor margen normalizado: límite " + (limite.lado ? "máximo" : "mínimo") + " de " +
+        nombres[limite.i].toLowerCase() + ", margen de " + numero(peor.margen) + " " + unidadMargen(limite.i) + " en " + ubicacion(extremo) + ".";
+    for (const d of seleccion.detalles.filter(d => d.margen < 0)) {
+        const li = document.createElement("li");
+        li.textContent = nombres[d.limite.i] + " · " + (d.limite.lado ? "supera el máximo" : "por debajo del mínimo") +
+            " por " + numero(-d.margen) + " " + unidadMargen(d.limite.i) + " en " + ubicacion(d.extremo) + ".";
+        elemento("faltas").append(li);
+    }
     if (cumple && seleccion.anterior) {
         const anterior = seleccion.anterior;
         const p = anterior.peor;
-        elemento("limitante").textContent += " Al acortar a " + numero(anterior.receta.liberacion_h) +
+        elemento("limitante").textContent += p.margen >= 0 ? " La alternativa más corta comparada requiere extrapolación." :
+            " Al acortar a " + numero(anterior.receta.liberacion_h) +
             " h, la alternativa anterior incumple " + nombres[p.limite.i].toLowerCase() +
-            " por " + numero(-p.margen) + " " + unidades[p.limite.i] + " en el rollo " + p.extremo.rollo +
+            " por " + numero(-p.margen) + " " + unidadMargen(p.limite.i) + " en el rollo " + p.extremo.rollo +
             " (r = " + numero(p.extremo.r) + " m, z = " + numero(p.extremo.z) + " m).";
     }
     const ref = base.propiedades[limite.nombre][limite.lado];
     trazos = [
-        {nombre:"Consigna propuesta", color:"#843416", guion:[], h:receta.h, y:receta.orden},
+        {nombre:"Consigna de la receta consultada", color:"#843416", guion:[], h:receta.h, y:receta.orden},
         {nombre:"Gas del escenario", color:"#846813", guion:[3, 4], h:receta.h, y:receta.gas},
-        {nombre:"Acero limitante propuesto", color:"#005f51", guion:[], h:receta.h, y:extremo.acero},
+        {nombre:"Acero limitante de la receta consultada", color:"#005f51", guion:[], h:receta.h, y:extremo.acero},
         {nombre:"Consigna de referencia", color:"#566487", guion:[7, 4], h:base.h, y:base.orden},
         {nombre:"Acero limitante de referencia", color:"#493b80", guion:[2, 4], h:base.h, y:ref.acero}
     ];
@@ -155,13 +195,6 @@ function consultar(evento) {
             elemento("mensaje").textContent = nombres[i] + ": el mínimo supera al máximo.";
             return;
         }
-        const [min, max] = biblioteca.dominio[i];
-        if (par[0] > max || par[1] < min) {
-            elemento("mensaje").textContent = nombres[i] + ": objetivo fuera del intervalo observado (" +
-                numero(min) + " – " + numero(max) + " " + unidades[i] +
-                "). Se necesitan ensayos de tracción vinculados a tratamientos que alcancen este intervalo.";
-            return;
-        }
     }
     if (!limites.length) {
         elemento("mensaje").textContent = "Introduzca al menos un límite.";
@@ -170,6 +203,7 @@ function consultar(evento) {
     presentar(buscar(limites), limites);
 }
 
+mostrarOrigen();
 elemento("carga").textContent = "Tres rollos idénticos · Lámina de 3.49 mm · Reducción supuesta del 50 % · " +
     biblioteca.evidencia + ".";
 biblioteca.propiedades.forEach((nombre, i) => {
@@ -185,6 +219,7 @@ biblioteca.propiedades.forEach((nombre, i) => {
 elemento("busqueda").addEventListener("submit", consultar);
 elemento("busqueda").addEventListener("input", () => {
     elemento("resultado").hidden = true;
+    rangosDeAjuste(null);
     elemento("mensaje").textContent = "";
 });
 window.addEventListener("resize", () => { if (!elemento("resultado").hidden) dibujar(); });

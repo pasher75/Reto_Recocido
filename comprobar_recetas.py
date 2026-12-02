@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-from biblioteca import seleccionar
+from biblioteca import PROBETAS, diagnosticar, seleccionar
 from inversion import ajustar_horno
 from recetas import BASE, PROPIEDADES, campo, respuesta_horno
 
@@ -29,13 +29,35 @@ def evaluar_validacion(calibracion, limites):
 
 
 def comprobar(b):
+    captura = {("cedencia", 0): 172, ("cedencia", 1): 205, ("traccion", 0): 359.94,
+               ("traccion", 1): 564.75, ("elongacion", 0): 29, ("elongacion", 1): 45}
+    frontera = min(r["propiedades"]["cedencia"][1]["valor"] for r in b["recetas"] if r["estado_en_dominio"])
     casos = {"alcanzable": {("elongacion", 0): 15},
              "mas_estricto": {("elongacion", 0): 28},
-             "incompatible": {("elongacion", 0): 30, ("cedencia", 0): 350}}
+             "incompatible": {("elongacion", 0): 30, ("cedencia", 0): 350},
+             "captura": captura, "extrapolacion": {("cedencia", 1): 246},
+             "fuera": {("elongacion", 0): 95}, "techo": {("elongacion", 1): 45},
+             "iguales": {("cedencia", 0): 205, ("cedencia", 1): 205},
+             "frontera": {("cedencia", 1): frontera},
+             "apenas_fuera": {("cedencia", 1): np.nextafter(frontera, -np.inf)}}
     resultados = {k: seleccionar(b, v) for k, v in casos.items()}
-    simple, estricto, conflicto = resultados.values()
-    assert simple[1] and estricto[1] and simple[0] != estricto[0] and not conflicto[1]
-    for limites in [{}, {("elongacion", 0): 95}, {("cedencia", 0): 350, ("cedencia", 1): 340}]:
+    simple, estricto = resultados["alcanzable"], resultados["mas_estricto"]
+    assert simple[1] and estricto[1] and simple[0] != estricto[0]
+    assert all(resultados[k][1] for k in ("techo", "frontera"))
+    assert all(not resultados[k][1] for k in ("incompatible", "iguales", "fuera", "apenas_fuera"))
+    detalle = diagnosticar(b, captura)
+    assert resultados["captura"] == ("4-899-16-6", False) and not detalle["en_dominio"]
+    faltas = [(d["propiedad"], d["lado"], round(-d["margen"], 2), d["rollo"])
+              for d in detalle["limites"] if d["margen"] < 0]
+    assert faltas == [("cedencia", 1, 40.07, 3), ("traccion", 0, 5.08, 2)]
+    assert [round(d["valor"], 2) for d in detalle["limites"] if d["propiedad"] == "elongacion"] == [33.84, 37.48]
+    extrapolada = diagnosticar(b, casos["extrapolacion"])
+    assert not extrapolada["en_dominio"] and not extrapolada["cumple"] and extrapolada["limites"][0]["margen"] > 0
+    assert b["referencia_publicada"] == json.loads(PROBETAS.read_text(encoding="utf8"))
+    assert len(b["referencia_publicada"]["probetas"]) == 7
+    assert [600, 174, 311, 34] in b["referencia_publicada"]["probetas"]
+    for limites in [{}, {("cedencia", 0): np.nan}, {("elongacion", 1): np.inf},
+                    {("cedencia", 0): 350, ("cedencia", 1): 340}]:
         try:
             seleccionar(b, limites)
         except ValueError:
@@ -53,7 +75,9 @@ def comprobar(b):
     a, c = (recetas["4-899-8-" + str(d)] for d in (3, 6))
     diferencia = c["propiedades"]["elongacion"][0]["valor"] - a["propiedades"]["elongacion"][0]["valor"]
     assert abs(diferencia) > 0.1
-    return {"busquedas": resultados, "efecto_descenso_alargamiento_pct": diferencia}
+    entradas = {k: {p + str(lado): valor for (p, lado), valor in limites.items()} for k, limites in casos.items()}
+    return {"busquedas": resultados, "entradas": entradas, "captura": detalle,
+            "efecto_descenso_alargamiento_pct": diferencia}
 
 
 def comprobar_fases_y_horno():

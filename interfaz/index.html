@@ -18,6 +18,8 @@ table { border-collapse: collapse; width: 100%; margin: .5rem 0 }
 td, th { text-align: left; border-bottom: 1px solid #d5dcd8; padding: .45rem .3rem }
 canvas { width: 100%; height: 300px }
 .evidencia { color: #654315 }
+summary { cursor: pointer }
+.tabla { overflow-x: auto }
 [role=status] { font-weight: 600 }
 @media(max-width: 530px) { body { margin: 1rem auto } input { width: 5.3rem } td, th { padding: .3rem .1rem } }
 </style>
@@ -32,15 +34,25 @@ canvas { width: 100%; height: 300px }
 <button>Buscar receta</button>
 </form>
 <p id="mensaje" role="status" aria-live="polite"></p>
+<details id="origen">
+<summary>Origen de los valores</summary>
+<p id="explicacionAjuste"></p>
+<table><thead><tr><th>Propiedad</th><th>Probetas de ajuste</th><th>Receta consultada</th></tr></thead><tbody id="rangos"></tbody></table>
+<p id="condiciones"></p>
+<div class="tabla"><table><thead><tr><th>Tratamiento</th><th>Cedencia (MPa)</th><th>Tracción (MPa)</th><th>Alargamiento (%)</th></tr></thead><tbody id="publicadas"></tbody></table></div>
+<p><a id="fuentePublicada"></a></p>
+</details>
 <section id="resultado" hidden>
-<h2>Programa del horno</h2>
+<h2 id="programa">Programa del horno</h2>
 <p id="duracion"></p><table><thead><tr><th>Fase</th><th>Tiempo (h)</th><th>Consigna o criterio</th></tr></thead><tbody id="fases"></tbody></table>
 <h2>Perfil térmico</h2><p class="evidencia" id="fuenteGrafica"></p>
 <canvas id="curvas" role="img" aria-label="Consignas y temperaturas del acero a lo largo del ciclo"></canvas>
 <p id="leyenda"></p>
 <h2>Propiedades al liberar la carga</h2><p class="evidencia" id="fuentePropiedades"></p>
+<p id="cobertura"></p>
 <table><thead><tr><th>Propiedad</th><th>Solicitado</th><th>Predicción</th></tr></thead><tbody id="predicciones"></tbody></table>
 <p id="limitante"></p>
+<ul id="faltas"></ul>
 </section>
 <noscript>Active JavaScript para consultar la biblioteca local de recetas.</noscript>
 </main>
